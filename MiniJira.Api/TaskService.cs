@@ -3,25 +3,44 @@
 public class TaskService
 {
     private readonly ITaskRepository _taskRepository;
+    private readonly IUserRepository _userRepository;
+    private readonly IProjectRepository _projectRepository;
 
-    public TaskService(ITaskRepository repository)
+    public TaskService(ITaskRepository repository, IUserRepository userRepository, IProjectRepository projectRepository)
     {
         ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(userRepository);
+        ArgumentNullException.ThrowIfNull(projectRepository);
+        _projectRepository = projectRepository;
+        _userRepository = userRepository;
         _taskRepository = repository;
     }
+    
+    
 
-    public async Task<WorkItem> AddTaskAsync(string title, TaskPriority priority, CancellationToken ct = default)
+    public async Task<TaskResponse> AddTaskAsync(string title, TaskPriority priority, Guid projectId,
+        Guid? assigneeId = null , CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(title);
-        var task = new WorkItem(title, priority);
+        var task = new WorkItem(title, priority, projectId, assigneeId );
+        
+        if (assigneeId.HasValue && !await _userRepository.ExistsAsync(assigneeId, ct))
+        {
+            throw new KeyNotFoundException("User not found");
+        }
+
+        if (!await _projectRepository.ExistsAsync(projectId, ct))
+        {
+            throw new KeyNotFoundException("Project not found");
+        }
+        
         await _taskRepository.AddAsync(task, ct);
-        return task;
+        return TaskResponse.FromEntity(task);
     }
 
-    public async Task<IReadOnlyList<WorkItem>> GetAllAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<TaskResponse>> GetAllAsync(CancellationToken ct = default)
     {
         var tasks = await _taskRepository.GetAllAsync(ct);
-        return tasks;
+        return tasks.Select(TaskResponse.FromEntity).ToList();
     }
 
     public async Task CompleteTaskAsync(Guid id, CancellationToken ct = default)
@@ -36,9 +55,10 @@ public class TaskService
         await _taskRepository.UpdateAsync(task, ct);
     }
 
-    public async Task<WorkItem?> GetByIdAsync(Guid id, CancellationToken ct = default)
+    public async Task<TaskResponse?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
-        return await _taskRepository.GetByIdAsync(id, ct);
+        var task = await _taskRepository.GetByIdAsync(id, ct);
+        return task is null ? null : TaskResponse.FromEntity(task);
     }
 
     public async Task<bool> RemoveTaskAsync(Guid id, CancellationToken ct = default)
@@ -46,9 +66,10 @@ public class TaskService
        return await _taskRepository.RemoveAsync(id, ct);
     }
 
-    public async Task<IReadOnlyList<WorkItem>> GetActiveByPriorityAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<TaskResponse>> GetActiveByPriorityAsync(CancellationToken ct = default)
     {
-        return await _taskRepository.GetActiveByPriorityAsync(ct);
+        var tasks = await _taskRepository.GetActiveByPriorityAsync(ct);
+        return tasks.Select(TaskResponse.FromEntity).ToList();
     }
 
     public async Task<TaskStats> GetStatsAsync(CancellationToken ct = default)

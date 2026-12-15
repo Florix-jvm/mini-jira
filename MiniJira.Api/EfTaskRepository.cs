@@ -14,20 +14,27 @@ public class EfTaskRepository : ITaskRepository
 
     public async Task AddAsync(WorkItem task, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(task);
-        await _dbContext.WorkItems.AddAsync(task, ct);
+        ArgumentNullException.ThrowIfNull(task); 
+        _dbContext.WorkItems.Add(task);
         await _dbContext.SaveChangesAsync(ct);
+        
+        await _dbContext.Entry(task).Reference(t => t.Project).LoadAsync(ct);
+        if(task.AssigneeId.HasValue){
+            await _dbContext.Entry(task).Reference(t => t.Assignee).LoadAsync(ct);}
     }
 
     public async Task<IReadOnlyList<WorkItem>> GetAllAsync(CancellationToken ct = default)
     {
-        return await _dbContext.WorkItems.AsNoTracking().ToListAsync(ct);
+        return await _dbContext.WorkItems.Include(t => t.Project)
+            .Include(t => t.Assignee).AsNoTracking().ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<WorkItem>> GetActiveByPriorityAsync(CancellationToken ct = default)
     {
         return await _dbContext
             .WorkItems
+            .Include(t => t.Project)
+            .Include(t => t.Assignee)
             .AsNoTracking()
             .Where(t => !t.IsDone)
             .OrderByDescending(t => t.Priority)
@@ -64,6 +71,9 @@ public class EfTaskRepository : ITaskRepository
 
     public async Task<WorkItem?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
-        return await _dbContext.WorkItems.FirstOrDefaultAsync(t => t.Id == id, ct);
+        return await _dbContext.WorkItems.Include(t => t.Project)
+            .Include(t => t.Assignee)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == id, ct);
     }
 }

@@ -14,14 +14,14 @@ public class TaskController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<WorkItem>>> GetAll(CancellationToken ct)
+    public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetAll(CancellationToken ct)
     {
         var tasks = await _taskService.GetAllAsync(ct);
         return Ok(tasks);
     }
 
     [HttpGet("active")]
-    public async Task<ActionResult<IReadOnlyList<WorkItem>>> GetAllActive(CancellationToken ct)
+    public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetAllActive(CancellationToken ct)
     {
         var tasks = await _taskService.GetActiveByPriorityAsync(ct);
         return Ok(tasks);
@@ -35,7 +35,7 @@ public class TaskController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<WorkItem>> GetById(Guid id, CancellationToken ct)
+    public async Task<ActionResult<TaskResponse>> GetById(Guid id, CancellationToken ct)
     {
         var task = await _taskService.GetByIdAsync(id, ct);
         if (task == null)
@@ -44,16 +44,20 @@ public class TaskController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<WorkItem>> CreateTask([FromBody] CreateTaskRequest request, CancellationToken ct)
+    public async Task<ActionResult<TaskResponse>> CreateTask([FromBody] CreateTaskRequest request, CancellationToken ct)
     {
         try
         {
-            var created = await _taskService.AddTaskAsync(request.Title,request.Priority, ct);
+            var created = await _taskService.AddTaskAsync(request.Title, request.Priority, request.ProjectId, request.AssigneeId, ct);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
-        catch(ArgumentException ex)
+        catch (ArgumentException ex)
         {
             return BadRequest(new { error = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
         }
     }
 
