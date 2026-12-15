@@ -1,0 +1,10 @@
+﻿namespace mini_jira;
+
+public interface ITaskRepository
+{
+    Task AddAsync(WorkItem item, CancellationToken ct = default);
+    Task<IReadOnlyList<WorkItem>> GetAllAsync(CancellationToken ct = default);
+    Task<bool> UpdateAsync(WorkItem item, CancellationToken ct = default);
+    Task<bool> RemoveAsync(Guid id, CancellationToken ct = default);
+    Task<IReadOnlyList<WorkItem>> GetActiveByPriorityAsync(CancellationToken ct = default);
+}
