@@ -10,6 +10,7 @@ public class TaskController : ControllerBase
     
     public TaskController(TaskService taskService)
     {
+        ArgumentNullException.ThrowIfNull(taskService);
         _taskService = taskService;
     }
 
@@ -46,37 +47,15 @@ public class TaskController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<TaskResponse>> CreateTask([FromBody] CreateTaskRequest request, CancellationToken ct)
     {
-        try
-        {
             var created = await _taskService.AddTaskAsync(request.Title, request.Priority, request.ProjectId, request.AssigneeId, ct);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
     }
 
     [HttpPatch("{id:guid}/complete")]
     public async Task<IActionResult> CompleteTask(Guid id, CancellationToken ct)
     {
-        try
-        {
             await _taskService.CompleteTaskAsync(id, ct);
             return NoContent();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { error = ex.Message });
-        }
     }
 
     [HttpDelete("{id:guid}")]

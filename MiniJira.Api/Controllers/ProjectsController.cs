@@ -25,17 +25,10 @@ public class ProjectsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateProjectRequest request, CancellationToken ct = default)
     {
-        try
-        {
             var project = new Project(request.Name, request.Description);
             await _projectRepository.AddAsync(project, ct);
             
             var response = ProjectResponse.FromEntity(project);
             return Created($"/api/projects/{response.Id}", response);
-        }
-        catch(ArgumentException ex)
-        {
-            return BadRequest(new {error = ex.Message});
-        }
     }
 }
