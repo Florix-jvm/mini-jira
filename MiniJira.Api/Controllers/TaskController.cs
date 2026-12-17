@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using FluentValidation;
 
 namespace MiniJira.Api.Controllers;
 
@@ -7,10 +8,13 @@ namespace MiniJira.Api.Controllers;
 public class TaskController : ControllerBase
 {
     private readonly TaskService _taskService;
+    private readonly IValidator<CreateTaskRequest> _createValidator;
     
-    public TaskController(TaskService taskService)
+    public TaskController(TaskService taskService, IValidator<CreateTaskRequest> createValidator)
     {
         ArgumentNullException.ThrowIfNull(taskService);
+        ArgumentNullException.ThrowIfNull(createValidator);
+        _createValidator = createValidator;
         _taskService = taskService;
     }
 
@@ -47,6 +51,7 @@ public class TaskController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<TaskResponse>> CreateTask([FromBody] CreateTaskRequest request, CancellationToken ct)
     {
+        await _createValidator.ValidateAndThrowAsync(request, ct);
             var created = await _taskService.AddTaskAsync(request.Title, request.Priority, request.ProjectId, request.AssigneeId, ct);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }

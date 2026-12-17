@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using FluentValidation;
+using Microsoft.AspNetCore.Mvc;
 
 namespace MiniJira.Api.Controllers;
 
@@ -7,10 +8,13 @@ namespace MiniJira.Api.Controllers;
 public class ProjectsController : ControllerBase
 {
     private readonly IProjectRepository _projectRepository;
+    private readonly IValidator<CreateProjectRequest> _createValidator;
     
-    public ProjectsController(IProjectRepository projectRepository)
+    public ProjectsController(IProjectRepository projectRepository, IValidator<CreateProjectRequest> createValidator)
     {
         ArgumentNullException.ThrowIfNull(projectRepository);
+        ArgumentNullException.ThrowIfNull(createValidator);
+        _createValidator = createValidator;
         _projectRepository = projectRepository;
     }
 
@@ -25,6 +29,7 @@ public class ProjectsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateProjectRequest request, CancellationToken ct = default)
     {
+        await _createValidator.ValidateAndThrowAsync(request, ct);
             var project = new Project(request.Name, request.Description);
             await _projectRepository.AddAsync(project, ct);
             
