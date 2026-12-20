@@ -9,20 +9,24 @@ public class TaskController : ControllerBase
 {
     private readonly TaskService _taskService;
     private readonly IValidator<CreateTaskRequest> _createValidator;
+    private readonly IValidator<TaskQuery> _queryValidator;
     
-    public TaskController(TaskService taskService, IValidator<CreateTaskRequest> createValidator)
+    public TaskController(TaskService taskService, IValidator<CreateTaskRequest> createValidator, IValidator<TaskQuery> queryValidator)
     {
         ArgumentNullException.ThrowIfNull(taskService);
         ArgumentNullException.ThrowIfNull(createValidator);
+        ArgumentNullException.ThrowIfNull(queryValidator);
+        _queryValidator = queryValidator;
         _createValidator = createValidator;
         _taskService = taskService;
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetAll(CancellationToken ct)
+    public async Task<ActionResult<PagedResult<TaskResponse>>> GetAll([FromQuery] TaskQuery query, CancellationToken ct)
     {
-        var tasks = await _taskService.GetAllAsync(ct);
-        return Ok(tasks);
+        await _queryValidator.ValidateAndThrowAsync(query, ct);
+        var result = await _taskService.GetPagedAsync(query, ct);
+        return Ok(result);
     }
 
     [HttpGet("active")]

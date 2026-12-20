@@ -76,4 +76,54 @@ public class EfTaskRepository : ITaskRepository
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == id, ct);
     }
+
+    public async Task<PagedResult<WorkItem>> GetPagedAsync(TaskQuery query, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var dbQuery = _dbContext.WorkItems.AsNoTracking();
+
+        if (query.ProjectId.HasValue)
+        {
+            dbQuery = dbQuery.Where(t => t.ProjectId == query.ProjectId.Value);
+        }
+
+        if (query.AssigneeId.HasValue)
+        {
+            dbQuery = dbQuery.Where(t => t.AssigneeId == query.AssigneeId.Value);
+        }
+
+        if (query.IsDone.HasValue)
+        {
+            dbQuery = dbQuery.Where(t => t.IsDone == query.IsDone.Value);
+        }
+
+        if (query.Priority.HasValue)
+        {
+            dbQuery = dbQuery.Where(t => t.Priority ==  query.Priority.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var pattern = $"%{query.Search.Trim()}%";
+            dbQuery = dbQuery.Where( t => EF.Functions.ILike(t.Title, pattern));
+        }
+
+        var totalCount = await dbQuery.CountAsync(ct);
+        if (totalCount == 0)
+        {
+            return new PagedResult<WorkItem>([], 0, query.Page, query.PageSize);
+        }
+        
+        var items = await dbQuery
+            .Include(t => t.Project)
+            .Include(t => t.Assignee)
+            .OrderByDescending(t => t.CreatedAt)
+            .ThenBy(t => t.Id)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .ToListAsync(ct);
+        
+        return new PagedResult<WorkItem>(items, totalCount, query.Page, query.PageSize);
+    }
 }
