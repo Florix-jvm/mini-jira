@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using FluentValidation;
 
 namespace MiniJira.Api.Controllers;
 
@@ -7,17 +8,25 @@ namespace MiniJira.Api.Controllers;
 public class TaskController : ControllerBase
 {
     private readonly TaskService _taskService;
+    private readonly IValidator<CreateTaskRequest> _createValidator;
+    private readonly IValidator<TaskQuery> _queryValidator;
     
-    public TaskController(TaskService taskService)
+    public TaskController(TaskService taskService, IValidator<CreateTaskRequest> createValidator, IValidator<TaskQuery> queryValidator)
     {
+        ArgumentNullException.ThrowIfNull(taskService);
+        ArgumentNullException.ThrowIfNull(createValidator);
+        ArgumentNullException.ThrowIfNull(queryValidator);
+        _queryValidator = queryValidator;
+        _createValidator = createValidator;
         _taskService = taskService;
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetAll(CancellationToken ct)
+    public async Task<ActionResult<PagedResult<TaskResponse>>> GetAll([FromQuery] TaskQuery query, CancellationToken ct)
     {
-        var tasks = await _taskService.GetAllAsync(ct);
-        return Ok(tasks);
+        await _queryValidator.ValidateAndThrowAsync(query, ct);
+        var result = await _taskService.GetPagedAsync(query, ct);
+        return Ok(result);
     }
 
     [HttpGet("active")]
@@ -46,37 +55,16 @@ public class TaskController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<TaskResponse>> CreateTask([FromBody] CreateTaskRequest request, CancellationToken ct)
     {
-        try
-        {
+        await _createValidator.ValidateAndThrowAsync(request, ct);
             var created = await _taskService.AddTaskAsync(request.Title, request.Priority, request.ProjectId, request.AssigneeId, ct);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
     }
 
     [HttpPatch("{id:guid}/complete")]
     public async Task<IActionResult> CompleteTask(Guid id, CancellationToken ct)
     {
-        try
-        {
             await _taskService.CompleteTaskAsync(id, ct);
             return NoContent();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { error = ex.Message });
-        }
     }
 
     [HttpDelete("{id:guid}")]

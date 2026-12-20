@@ -96,4 +96,19 @@ public class TaskService
         }
         return new TaskStats(total, done, active, highPriorityActive);
     }
+
+    public async Task<PagedResult<TaskResponse>> GetPagedAsync(TaskQuery query, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var pagedTasks = await _taskRepository.GetPagedAsync(query, ct);
+        var items = pagedTasks.Items.Select(TaskResponse.FromEntity).ToList();
+
+        return new PagedResult<TaskResponse>(
+            items,
+            pagedTasks.TotalCount,
+            pagedTasks.Page,
+            pagedTasks.PageSize
+        );
+    }
 }
