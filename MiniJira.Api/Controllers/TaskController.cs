@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MiniJira.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/tasks")]
 public class TaskController : ControllerBase

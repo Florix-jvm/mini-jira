@@ -1,8 +1,10 @@
 ﻿using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MiniJira.Api.Controllers;
 
+[Authorize]
 [Controller]
 [Route("api/users")]
 public class UsersController :ControllerBase
