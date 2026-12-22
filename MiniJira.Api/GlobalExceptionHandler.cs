@@ -54,6 +54,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         
         var (statusCode, title, detail) = exception switch
         {
+            UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized", exception.Message),
             ArgumentException => (StatusCodes.Status400BadRequest, "Bad Request", exception.Message),
             KeyNotFoundException => (StatusCodes.Status404NotFound, "Not Found", exception.Message),
             InvalidOperationException => (StatusCodes.Status409Conflict, "Conflict", exception.Message),

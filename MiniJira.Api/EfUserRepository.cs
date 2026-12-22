@@ -35,4 +35,11 @@ public class EfUserRepository : IUserRepository
         var normalized = email.Trim().ToLowerInvariant();
         return await _dbContext.Users.AnyAsync(u => u.Email == normalized, ct);
     }
+    
+    public async Task<User?> GetByEmailAsync(string normalizedEmail, CancellationToken ct = default)
+    {
+        return await _dbContext.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Email == normalizedEmail, ct);
+    }
 }
