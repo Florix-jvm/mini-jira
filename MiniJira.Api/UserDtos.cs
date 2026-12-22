@@ -2,12 +2,13 @@
 
 public record CreateUserRequest(string Name, string Email);
 
-public record UserResponse(Guid Id, string Name, string Email, DateTime CreatedAt)
+public record UserResponse(Guid Id, string Name, string Email, UserRole Role, DateTime CreatedAt)
 {
     public static UserResponse FromEntity(User user) => new(
         user.Id,
         user.Name,
         user.Email,
+        user.Role,
         user.CreatedAt
     );
 };
