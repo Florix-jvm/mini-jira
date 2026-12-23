@@ -43,14 +43,23 @@ public class TaskService
         return tasks.Select(TaskResponse.FromEntity).ToList();
     }
 
-    public async Task CompleteTaskAsync(Guid id, CancellationToken ct = default)
+    public async Task CompleteTaskAsync(
+        Guid id,
+        Guid currentUserId,
+        bool isAdmin,
+        CancellationToken ct = default)
     {
         var task = await _taskRepository.GetByIdAsync(id, ct);
-        if (task == null)
+        if (task is null)
         {
-            throw new KeyNotFoundException("Task not found");
+            throw new KeyNotFoundException($"Task with id {id} was not found.");
         }
-        
+
+        if (!isAdmin && task.AssigneeId != currentUserId)
+        {
+            throw new ForbiddenException("Only the assigned user or an admin can complete this task.");
+        }
+
         task.MarkAsDone();
         await _taskRepository.UpdateAsync(task, ct);
     }

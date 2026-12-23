@@ -6,4 +6,5 @@ public interface IUserRepository
     Task AddAsync(User user, CancellationToken ct = default);
     Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct = default);
     Task<bool> ExistsByEmailAsync(string email, CancellationToken ct = default);
+    Task<User?> GetByEmailAsync(string normalizedEmail, CancellationToken ct = default);
 }
