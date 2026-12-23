@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MiniJira.Api.Controllers;
 
-[Authorize]
+[Authorize(Roles = nameof(UserRole.Admin))]
 [Controller]
 [Route("api/users")]
 public class UsersController :ControllerBase

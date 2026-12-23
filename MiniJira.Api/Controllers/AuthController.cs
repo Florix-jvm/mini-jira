@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MiniJira.Api.Controllers;
@@ -44,5 +45,18 @@ public class AuthController : ControllerBase
 
         var result = await _authService.LoginAsync(request, ct);
         return Ok(result);
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public ActionResult<CurrentUserResponse> Me()
+    {
+        var currentUser = new CurrentUserResponse(
+            User.GetUserId(),
+            User.GetName(),
+            User.GetEmail(),
+            User.GetRole()
+        );
+        return Ok(currentUser);
     }
 }

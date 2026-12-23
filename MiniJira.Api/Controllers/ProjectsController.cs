@@ -28,6 +28,7 @@ public class ProjectsController : ControllerBase
         return Ok(response);
     }
 
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateProjectRequest request, CancellationToken ct = default)
     {

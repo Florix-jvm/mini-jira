@@ -65,10 +65,11 @@ public class TaskController : ControllerBase
     [HttpPatch("{id:guid}/complete")]
     public async Task<IActionResult> CompleteTask(Guid id, CancellationToken ct)
     {
-            await _taskService.CompleteTaskAsync(id, ct);
-            return NoContent();
+        await _taskService.CompleteTaskAsync(id, User.GetUserId(), User.IsAdmin(), ct);
+        return NoContent();
     }
 
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteTask(Guid id, CancellationToken ct)
     {
