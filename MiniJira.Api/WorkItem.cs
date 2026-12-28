@@ -17,7 +17,7 @@ public class WorkItem
     private WorkItem() {}
     public WorkItem(string title, TaskPriority priority, Guid projectId, Guid? assigneeId = null)
     {
-        ArgumentException.ThrowIfNullOrEmpty(title);
+        ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
         if (!Enum.IsDefined(priority))
         {

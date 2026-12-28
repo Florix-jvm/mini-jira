@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="mini-jira/mini-jira.csproj" />
   <Project Path="MiniJira.Api/MiniJira.Api.csproj" />
+  <Project Path="MiniJira.Tests/MiniJira.Tests.csproj" />
 </Solution>
